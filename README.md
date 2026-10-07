@@ -1,4 +1,4 @@
-# DS2026_30442_Berecky_Andra_Stefana_1
+# DS2026_30442_Berecky_Andra_Stefana_Assignment_1
 
 
 
