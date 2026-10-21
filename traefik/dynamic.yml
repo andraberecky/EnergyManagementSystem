@@ -1,0 +1,31 @@
+http:
+  routers:
+    api-router:
+      rule: "PathPrefix(`/auth`) || PathPrefix(`/users`) || PathPrefix(`/devices`)"
+      entryPoints:
+        - web
+      middlewares:
+        - cors
+      service: gateway-service
+
+  middlewares:
+    cors:
+      headers:
+        accessControlAllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        accessControlAllowOriginList:
+          - "http://localhost:4200"
+        accessControlAllowHeaders:
+          - "Authorization"
+          - "Content-Type"
+        accessControlAllowCredentials: true
+
+  services:
+    gateway-service:
+      loadBalancer:
+        servers:
+          - url: "http://api-gateway:8084"
