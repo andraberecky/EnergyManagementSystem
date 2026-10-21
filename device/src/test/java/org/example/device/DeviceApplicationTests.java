@@ -9,5 +9,4 @@ class DeviceApplicationTests {
 	@Test
 	void contextLoads() {
 	}
-
 }

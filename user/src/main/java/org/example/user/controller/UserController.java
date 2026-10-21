@@ -1,5 +1,7 @@
-package org.example.user;
+package org.example.user.controller;
 
+import org.example.user.model.UserModel;
+import org.example.user.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

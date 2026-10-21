@@ -1,4 +1,4 @@
-package org.example.device;
+package org.example.device.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;

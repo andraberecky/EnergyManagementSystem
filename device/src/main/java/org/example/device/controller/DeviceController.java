@@ -1,6 +1,8 @@
-package org.example.device;
+package org.example.device.controller;
 
 import jakarta.validation.Valid;
+import org.example.device.model.DeviceModel;
+import org.example.device.service.DeviceService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -50,6 +52,21 @@ public class DeviceController {
     public List<DeviceModel> getDevicesByUser(
             @PathVariable Long userId) {
         return deviceService.getDevicesByUser(userId);
+    }
+
+    @PutMapping("/{deviceId}/unassign")
+    public DeviceModel unassignDevice(@PathVariable Long deviceId) {
+        return deviceService.unassignDevice(deviceId);
+    }
+
+    @PostMapping("/internal/users/{userId}")
+    public void addUserRef(@PathVariable Long userId) {
+        deviceService.addUserRef(userId);
+    }
+
+    @DeleteMapping("/internal/users/{userId}")
+    public void removeUserRef(@PathVariable Long userId) {
+        deviceService.removeUserRef(userId);
     }
 }
 
