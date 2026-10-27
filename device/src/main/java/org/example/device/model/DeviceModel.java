@@ -5,9 +5,8 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-
 @Entity
-@Table(name="devices")
+@Table(name = "devices")
 public class DeviceModel {
 
     @Id
@@ -19,22 +18,25 @@ public class DeviceModel {
     private String name;
 
     @NotNull
-    @DecimalMin(value="0.0", inclusive = false)
+    @DecimalMin(value = "0.0", inclusive = false)
     @Column(nullable = false)
     private double maximumConsumption;
 
     private String location;
-    private Long userId;
+
+    @Column(name = "username")
+    private String username;
 
     public DeviceModel() {
-
     }
-    public DeviceModel(Long id, String name, double maximumConsumption, String location, Long userId) {
+
+    public DeviceModel(Long id, String name, double maximumConsumption,
+                       String location, String username) {
         this.id = id;
         this.name = name;
         this.maximumConsumption = maximumConsumption;
         this.location = location;
-        this.userId = userId;
+        this.username = username;
     }
 
     public Long getId() {
@@ -45,21 +47,19 @@ public class DeviceModel {
         this.id = id;
     }
 
-    public @NotBlank String getName() {
+    public String getName() {
         return name;
     }
 
-    public void setName(@NotBlank String name) {
+    public void setName(String name) {
         this.name = name;
     }
 
-    @NotNull
-    @DecimalMin(value = "0.0", inclusive = false)
     public double getMaximumConsumption() {
         return maximumConsumption;
     }
 
-    public void setMaximumConsumption(@NotNull @DecimalMin(value = "0.0", inclusive = false) double maximumConsumption) {
+    public void setMaximumConsumption(double maximumConsumption) {
         this.maximumConsumption = maximumConsumption;
     }
 
@@ -71,12 +71,11 @@ public class DeviceModel {
         this.location = location;
     }
 
-    public Long getUserId() {
-        return userId;
+    public String getUsername() {
+        return username;
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    public void setUsername(String username) {
+        this.username = username;
     }
-
 }

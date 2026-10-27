@@ -72,6 +72,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       JWT_SECRET: ${JWT_SECRET}
+      USER_SERVICE_URL: http://user-service:8081
     depends_on:
       auth-db:
         condition: service_healthy
@@ -109,17 +110,6 @@ services:
     networks:
       - demo_net
 
-  api-gateway:
-    build: ./api-gateway
-    container_name: api-gateway
-    restart: unless-stopped
-    depends_on:
-      - auth-service
-      - user-service
-      - device-service
-    networks:
-      - demo_net
-
   traefik:
     image: traefik:v3.3
     container_name: traefik
@@ -136,8 +126,6 @@ services:
       - "8085:8080"
     volumes:
       - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
-    depends_on:
-      - api-gateway
     networks:
       - demo_net
 

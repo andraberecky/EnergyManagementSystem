@@ -1,12 +1,28 @@
 http:
   routers:
-    api-router:
-      rule: "PathPrefix(`/auth`) || PathPrefix(`/users`) || PathPrefix(`/devices`)"
+    auth-router:
+      rule: "PathPrefix(`/auth`)"
       entryPoints:
         - web
       middlewares:
         - cors
-      service: gateway-service
+      service: auth-service
+
+    users-router:
+      rule: "PathPrefix(`/users`)"
+      entryPoints:
+        - web
+      middlewares:
+        - cors
+      service: user-service
+
+    devices-router:
+      rule: "PathPrefix(`/devices`)"
+      entryPoints:
+        - web
+      middlewares:
+        - cors
+      service: device-service
 
   middlewares:
     cors:
@@ -25,7 +41,17 @@ http:
         accessControlAllowCredentials: true
 
   services:
-    gateway-service:
+    auth-service:
       loadBalancer:
         servers:
-          - url: "http://api-gateway:8084"
+          - url: "http://auth-service:8083"
+
+    user-service:
+      loadBalancer:
+        servers:
+          - url: "http://user-service:8081"
+
+    device-service:
+      loadBalancer:
+        servers:
+          - url: "http://device-service:8082"

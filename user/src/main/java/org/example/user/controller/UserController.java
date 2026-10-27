@@ -3,6 +3,7 @@ package org.example.user.controller;
 import org.example.user.model.UserModel;
 import org.example.user.service.UserService;
 import org.springframework.web.bind.annotation.*;
+import org.example.user.dto.CreateProfileRequest;
 
 import java.util.List;
 
@@ -21,9 +22,10 @@ public class UserController {
         return userService.getAllUsers();
     }
 
-    @GetMapping("/{id}")
-    public UserModel getUserById(@PathVariable Long id) {
-        return userService.getUserById(id);
+    @GetMapping("/{username}")
+    public UserModel getUserByUsername(
+            @PathVariable String username) {
+        return userService.getUserByUsername(username);
     }
 
     @PostMapping
@@ -31,15 +33,28 @@ public class UserController {
         return userService.createUser(user);
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/{username}")
     public UserModel updateUser(
-            @PathVariable Long id,
+            @PathVariable String username,
             @RequestBody UserModel user) {
-        return userService.updateUser(id, user);
+        return userService.updateUser(username, user);
     }
 
-    @DeleteMapping("/{id}")
-    public void deleteUser(@PathVariable Long id) {
-        userService.deleteUser(id);
+    @DeleteMapping("/{username}")
+    public void deleteUser(@PathVariable String username) {
+        userService.deleteUser(username);
+    }
+
+    @PostMapping("/internal/register")
+    public UserModel registerProfile(
+            @RequestBody CreateProfileRequest request) {
+
+        return userService.createProfile(
+                request.getUsername(),
+                request.getName(),
+                request.getEmail(),
+                request.getCity(),
+                request.getRole()
+        );
     }
 }

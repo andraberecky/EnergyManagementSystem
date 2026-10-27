@@ -10,35 +10,43 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+
 @Service
 public class DeviceService {
 
     private final DeviceRepository deviceRepository;
     private final UserRefRepository userRefRepository;
 
-    public DeviceService(DeviceRepository deviceRepository, UserRefRepository userRefRepository) {
+    public DeviceService(
+            DeviceRepository deviceRepository,
+            UserRefRepository userRefRepository) {
         this.deviceRepository = deviceRepository;
         this.userRefRepository = userRefRepository;
     }
+
     public List<DeviceModel> getAllDevices() {
         return deviceRepository.findAll();
     }
 
     public DeviceModel getDeviceById(Long id) {
-        return deviceRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Device not found"));
+        return deviceRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Device not found"));
     }
 
     public DeviceModel createDevice(DeviceModel device) {
         device.setId(null);
-        device.setUserId(null);
+        device.setUsername(null);
         return deviceRepository.save(device);
     }
 
-    public DeviceModel updateDevice(Long id, DeviceModel updatedDevice) {
+    public DeviceModel updateDevice(
+            Long id, DeviceModel updatedDevice) {
         DeviceModel device = getDeviceById(id);
 
         device.setName(updatedDevice.getName());
-        device.setMaximumConsumption(updatedDevice.getMaximumConsumption());
+        device.setMaximumConsumption(
+                updatedDevice.getMaximumConsumption());
         device.setLocation(updatedDevice.getLocation());
 
         return deviceRepository.save(device);
@@ -49,41 +57,48 @@ public class DeviceService {
         deviceRepository.delete(device);
     }
 
-    public DeviceModel assignDevice(Long deviceId, Long userId) {
-        if (!userRefRepository.existsById(userId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+    public DeviceModel assignDevice(
+            Long deviceId, String username) {
+        if (!userRefRepository.existsById(username)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "User not found");
         }
+
         DeviceModel device = getDeviceById(deviceId);
-        device.setUserId(userId);
+        device.setUsername(username);
+
         return deviceRepository.save(device);
     }
 
     public DeviceModel unassignDevice(Long deviceId) {
         DeviceModel device = getDeviceById(deviceId);
-        device.setUserId(null);
+        device.setUsername(null);
+
         return deviceRepository.save(device);
     }
 
-    public void addUserRef(Long userId) {
-        if (!userRefRepository.existsById(userId)) {
-            userRefRepository.save(new UserRef(userId));
+    public void addUserRef(String username) {
+        if (!userRefRepository.existsById(username)) {
+            userRefRepository.save(new UserRef(username));
         }
     }
 
     @Transactional
-    public void removeUserRef(Long userId) {
-        deviceRepository.findByUserId(userId).forEach(d -> {
-            d.setUserId(null);
-            deviceRepository.save(d);
+    public void removeUserRef(String username) {
+        deviceRepository.findByUsername(username).forEach(device -> {
+            device.setUsername(null);
+            deviceRepository.save(device);
         });
-        userRefRepository.deleteById(userId);
+
+        userRefRepository.deleteById(username);
     }
 
-
-    public List<DeviceModel> getDevicesByUser(Long userId) {
-        if (!userRefRepository.existsById(userId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+    public List<DeviceModel> getDevicesByUser(String username) {
+        if (!userRefRepository.existsById(username)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "User not found");
         }
-        return deviceRepository.findByUserId(userId);
+
+        return deviceRepository.findByUsername(username);
     }
 }
