@@ -12,40 +12,64 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 public class ValidateController {
 
-
     @GetMapping("/validate")
     public ResponseEntity<Void> validate(
             Authentication authentication,
-            @RequestHeader(value = "X-Forwarded-Method", required = false) String method,
-            @RequestHeader(value = "X-Forwarded-Uri", required = false) String uri) {
+            @RequestHeader(value = "X-Forwarded-Method", required = false)
+            String method,
+            @RequestHeader(value = "X-Forwarded-Uri", required = false)
+            String uri) {
 
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if (authentication == null
+                || !authentication.isAuthenticated()) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .build();
+        }
+
+        if (uri == null || uri.contains("/internal")) {
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .build();
         }
 
         String username = authentication.getName();
-        String role = authentication.getAuthorities().iterator().next()
-                .getAuthority().replace("ROLE_", "");
 
-        if (uri == null || uri.contains("/internal")) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        boolean isClient = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_CLIENT"));
+
+        boolean allowed = false;
+
+        if (uri.startsWith("/users")) {
+            allowed = isAdmin;
+        } else if (uri.startsWith("/devices")) {
+            if (isAdmin) {
+                allowed = true;
+            } else if (isClient
+                    && "GET".equalsIgnoreCase(method)
+                    && uri.startsWith("/devices/user/")) {
+
+                String requestedUsername =
+                        uri.substring("/devices/user/".length());
+
+                allowed = username.equals(requestedUsername);
+            }
         }
 
-        boolean allowed = switch (role) {
-            case "ADMIN" -> true;
-            case "CLIENT" -> "GET".equalsIgnoreCase(method)
-                    && uri.startsWith("/devices/user/");
-            default -> false;
-        };
-
         if (!allowed) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .build();
         }
 
         return ResponseEntity.ok()
                 .header("X-User-Name", username)
-                .header("X-User-Role", role)
+                .header("X-User-Role", isAdmin ? "ADMIN" : "CLIENT")
                 .build();
     }
-
 }

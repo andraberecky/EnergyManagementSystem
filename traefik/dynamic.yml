@@ -14,6 +14,7 @@ http:
         - web
       middlewares:
         - cors
+        - users-auth
       service: user-service
 
     devices-router:
@@ -22,6 +23,7 @@ http:
         - web
       middlewares:
         - cors
+        - users-auth
       service: device-service
 
   middlewares:
@@ -39,6 +41,16 @@ http:
           - "Authorization"
           - "Content-Type"
         accessControlAllowCredentials: true
+
+    users-auth:
+      forwardAuth:
+        address: "http://auth-service:8083/auth/validate"
+        trustForwardHeader: true
+        authRequestHeaders:
+          - "Authorization"
+        authResponseHeaders:
+          - "X-User-Name"
+          - "X-User-Role"
 
   services:
     auth-service:
