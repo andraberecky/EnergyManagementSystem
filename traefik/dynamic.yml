@@ -27,20 +27,24 @@ http:
       service: device-service
 
   middlewares:
+
     cors:
       headers:
         accessControlAllowMethods:
           - GET
           - POST
           - PUT
+          - PATCH
           - DELETE
           - OPTIONS
         accessControlAllowOriginList:
-          - "http://localhost:4200"
+          - "http://localhost:5173"
         accessControlAllowHeaders:
           - "Authorization"
           - "Content-Type"
         accessControlAllowCredentials: true
+        accessControlMaxAge: 3600
+
 
     users-auth:
       forwardAuth:

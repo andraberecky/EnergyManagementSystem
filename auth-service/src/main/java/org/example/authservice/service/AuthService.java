@@ -16,17 +16,23 @@ public class AuthService {
     private final AuthRepository authRepository;
     private final PasswordEncoder passwordEncoder;
     private final RestClient userClient;
-
+    private final RestClient deviceClient;
 
     public AuthService(
             AuthRepository authRepository,
             PasswordEncoder passwordEncoder,
-            @Value("${USER_SERVICE_URL:http://user-service:8081}") String userServiceUrl) {
+            @Value("${USER_SERVICE_URL:http://user-service:8081}") String userServiceUrl,
+            @Value("${DEVICE_SERVICE_URL:http://device-service:8082}") String deviceServiceUrl) {
 
         this.authRepository = authRepository;
         this.passwordEncoder = passwordEncoder;
+
         this.userClient = RestClient.builder()
                 .baseUrl(userServiceUrl)
+                .build();
+
+        this.deviceClient = RestClient.builder()
+                .baseUrl(deviceServiceUrl)
                 .build();
     }
 
@@ -39,8 +45,7 @@ public class AuthService {
                 || email == null || email.isBlank()
                 || city == null || city.isBlank()) {
             throw new IllegalArgumentException(
-                    "All registration fields are required"
-            );
+                    "All registration fields are required");
         }
 
         if (authRepository.existsByUsername(username)) {
@@ -70,6 +75,11 @@ public class AuthService {
                     .retrieve()
                     .toBodilessEntity();
 
+            deviceClient.post()
+                    .uri("/devices/internal/users/{username}", username)
+                    .retrieve()
+                    .toBodilessEntity();
+
             return saved;
 
         } catch (Exception e) {
@@ -79,28 +89,27 @@ public class AuthService {
 
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Could not create user profile. Please try again.",
+                    "Could not complete registration. Please try again.",
                     e
             );
         }
     }
 
     public AuthModel authenticate(String username, String password) {
-
         AuthModel auth = authRepository
                 .findByUsername(username)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Invalid username or password"));
 
-        if (!passwordEncoder.matches(
-                password, auth.getPasswordHash())) {
+        if (!passwordEncoder.matches(password, auth.getPasswordHash())) {
             throw new IllegalArgumentException(
                     "Invalid username or password");
         }
 
         return auth;
     }
+
     public void deleteByUsername(String username) {
         AuthModel auth = authRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(
