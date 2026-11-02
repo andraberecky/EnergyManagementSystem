@@ -129,6 +129,19 @@ services:
     networks:
       - demo_net
 
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - traefik
+    networks:
+      - demo_net
+
 volumes:
   user-db-data:
   device-db-data:

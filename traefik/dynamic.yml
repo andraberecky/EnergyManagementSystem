@@ -4,6 +4,7 @@ http:
       rule: "PathPrefix(`/auth`)"
       entryPoints:
         - web
+      priority: 10
       middlewares:
         - cors
       service: auth-service
@@ -26,8 +27,32 @@ http:
         - users-auth
       service: device-service
 
-  middlewares:
+    device-swagger-router:
+      rule: "PathPrefix(`/device-docs`)"
+      entryPoints:
+        - web
+      middlewares:
+        - strip-device-docs
+      service: device-service
 
+    user-swagger-router:
+      rule: "PathPrefix(`/user-docs`)"
+      entryPoints:
+        - web
+      middlewares:
+        - strip-user-docs
+      service: user-service
+
+    auth-swagger-router:
+      rule: "PathPrefix(`/auth-docs`)"
+      entryPoints:
+        - web
+      priority: 100
+      middlewares:
+        - strip-auth-docs
+      service: auth-service
+
+  middlewares:
     cors:
       headers:
         accessControlAllowMethods:
@@ -45,7 +70,6 @@ http:
         accessControlAllowCredentials: true
         accessControlMaxAge: 3600
 
-
     users-auth:
       forwardAuth:
         address: "http://auth-service:8083/auth/validate"
@@ -55,6 +79,21 @@ http:
         authResponseHeaders:
           - "X-User-Name"
           - "X-User-Role"
+
+    strip-device-docs:
+      stripPrefix:
+        prefixes:
+          - "/device-docs"
+
+    strip-user-docs:
+      stripPrefix:
+        prefixes:
+          - "/user-docs"
+
+    strip-auth-docs:
+      stripPrefix:
+        prefixes:
+          - "/auth-docs"
 
   services:
     auth-service:

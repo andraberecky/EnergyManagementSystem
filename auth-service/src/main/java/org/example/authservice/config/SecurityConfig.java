@@ -1,4 +1,4 @@
-package org.example.authservice;
+package org.example.authservice.config;
 
 import org.example.authservice.filter.JwtFilter;
 import org.springframework.context.annotation.Bean;
@@ -63,18 +63,28 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                         .requestMatchers(
                                 "/auth/register",
                                 "/auth/login"
                         ).permitAll()
+
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
+
                         .requestMatchers(
                                 HttpMethod.DELETE,
                                 "/auth/internal/users/**"
                         ).permitAll()
+
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/auth/internal/users/*/role"
                         ).hasAuthority("INTERNAL_SERVICE")
+
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
