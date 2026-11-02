@@ -36,16 +36,26 @@ public class AuthService {
                 .build();
     }
 
-    public AuthModel register(String username, String password,
-                              String name, String email, String city) {
+    public AuthModel register(
+            String username,
+            String password,
+            String name,
+            String email,
+            String city,
+            String role) {
 
         if (username == null || username.isBlank()
                 || password == null || password.isBlank()
                 || name == null || name.isBlank()
                 || email == null || email.isBlank()
-                || city == null || city.isBlank()) {
+                || city == null || city.isBlank()
+                || role == null || role.isBlank()) {
             throw new IllegalArgumentException(
                     "All registration fields are required");
+        }
+
+        if (!role.equals("ADMIN") && !role.equals("CLIENT")) {
+            throw new IllegalArgumentException("Invalid user role");
         }
 
         if (authRepository.existsByUsername(username)) {
@@ -55,7 +65,7 @@ public class AuthService {
         AuthModel auth = new AuthModel(
                 username,
                 passwordEncoder.encode(password),
-                "CLIENT"
+                role
         );
 
         AuthModel saved = authRepository.save(auth);
@@ -66,7 +76,7 @@ public class AuthService {
                     name,
                     email,
                     city,
-                    "CLIENT"
+                    role
             );
 
             userClient.post()
@@ -117,5 +127,19 @@ public class AuthService {
                         "Authentication account not found"));
 
         authRepository.delete(auth);
+    }
+
+    public void updateRole(String username, String role) {
+        if (role == null || (!role.equals("ADMIN") && !role.equals("CLIENT"))) {
+            throw new IllegalArgumentException("Invalid user role");
+        }
+
+        AuthModel auth = authRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Authentication account not found"));
+
+        auth.setRole(role);
+        authRepository.save(auth);
     }
 }

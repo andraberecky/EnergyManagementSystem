@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PutMapping;
 
 @RestController
 @RequestMapping("/auth")
@@ -39,7 +41,8 @@ public class AuthController {
                     request.getPassword(),
                     request.getName(),
                     request.getEmail(),
-                    request.getCity()
+                    request.getCity(),
+                    request.getRole()
             );
 
             RegisterResponse response = new RegisterResponse(
@@ -89,6 +92,15 @@ public class AuthController {
     public ResponseEntity<Void> deleteUser(
             @PathVariable String username) {
         authService.deleteByUsername(username);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/internal/users/{username}/role")
+    public ResponseEntity<Void> updateUserRole(
+            @PathVariable String username,
+            @RequestParam String role) {
+
+        authService.updateRole(username, role);
         return ResponseEntity.noContent().build();
     }
 

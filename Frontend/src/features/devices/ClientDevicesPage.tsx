@@ -5,18 +5,12 @@ import {
     CircularProgress,
     Paper,
     Stack,
-    Typography,
+    Typography
 } from '@mui/material'
-import { request } from '../../shared/api/client.ts'
-import { useAuth } from '../auth/AuthContext.tsx'
 
-interface Device {
-    id: number
-    name: string
-    maximumConsumption: number
-    location: string | null
-    username: string | null
-}
+import { useAuth } from '../auth/AuthContext.tsx'
+import { getDevicesByUser } from './api.ts'
+import type { Device } from './types.ts'
 
 export default function ClientDevicesPage() {
     const { user } = useAuth()
@@ -40,14 +34,7 @@ export default function ClientDevicesPage() {
                 setLoading(true)
                 setError('')
 
-                const result = await request<Device[]>(
-                    `/devices/user/${encodeURIComponent(username)}`,
-                    {
-                        fields: [],
-                        notFoundMessage:
-                            'The devices endpoint could not be found.',
-                    },
-                )
+                const result = await getDevicesByUser(username)
 
                 if (!cancelled) {
                     setDevices(result)
@@ -57,7 +44,7 @@ export default function ClientDevicesPage() {
                     setError(
                         err instanceof Error
                             ? err.message
-                            : 'Failed to load devices.',
+                            : 'Failed to load devices.'
                     )
                 }
             } finally {
@@ -88,9 +75,8 @@ export default function ClientDevicesPage() {
                 <Box
                     sx={{
                         display: 'flex',
-                        flexDirection: 'row',
                         alignItems: 'center',
-                        gap: 2,
+                        gap: 2
                     }}
                 >
                     <CircularProgress size={24} />
@@ -99,7 +85,9 @@ export default function ClientDevicesPage() {
             )}
 
             {!loading && error && (
-                <Alert severity="error">{error}</Alert>
+                <Alert severity="error">
+                    {error}
+                </Alert>
             )}
 
             {!loading && !error && devices.length === 0 && (
@@ -110,7 +98,7 @@ export default function ClientDevicesPage() {
 
             {!loading && !error && devices.length > 0 && (
                 <Stack spacing={2}>
-                    {devices.map((device) => (
+                    {devices.map(device => (
                         <Paper
                             key={device.id}
                             variant="outlined"

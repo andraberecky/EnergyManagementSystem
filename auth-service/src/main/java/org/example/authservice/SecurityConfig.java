@@ -62,9 +62,7 @@ public class SecurityConfig {
                         )
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                HttpMethod.OPTIONS, "/**"
-                        ).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/auth/register",
                                 "/auth/login"
@@ -73,6 +71,10 @@ public class SecurityConfig {
                                 HttpMethod.DELETE,
                                 "/auth/internal/users/**"
                         ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/auth/internal/users/*/role"
+                        ).hasAuthority("INTERNAL_SERVICE")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

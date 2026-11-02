@@ -7,17 +7,20 @@ public class RegisterRequest {
     private String name;
     private String email;
     private String city;
+    private String role;
 
     public RegisterRequest() {
     }
 
     public RegisterRequest(String username, String password,
-                           String name, String email, String city) {
+                           String name, String email, String city,
+                           String role) {
         this.username = username;
         this.password = password;
         this.name = name;
         this.email = email;
         this.city = city;
+        this.role = role;
     }
 
     public String getUsername() {
@@ -58,5 +61,13 @@ public class RegisterRequest {
 
     public void setCity(String city) {
         this.city = city;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 }
