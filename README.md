@@ -34,7 +34,7 @@ The application consists of the following components:
 
 - Handles user registration and login.
 - Validates user credentials.
-- Encrypts passwords using BCrypt.
+- Hashes passwords using BCrypt.
 - Generates and validates JWT tokens.
 
 ### User Management Service
@@ -52,10 +52,11 @@ The application consists of the following components:
 ### API Gateway / Reverse Proxy
 
 - Implemented using Traefik.
-- Routes requests to the appropriate microservice.
-- Forwards protected requests for JWT validation.
-- Handles authentication-related request filtering.
-
+- Acts as the single entry point for external API requests.
+- Routes HTTP requests to the appropriate microservice.
+- Uses ForwardAuth middleware to delegate JWT validation and authorization to the Authentication Service.
+- Forwards authenticated user information through HTTP headers.
+- 
 ### Frontend
 
 - Developed using React and TypeScript.
@@ -191,3 +192,16 @@ The deployment includes:
 - Frontend
 
 All services are connected through a Docker network and communicate using their internal service names.
+
+## 13. Communication Protocols
+
+The system uses HTTP for communication between the frontend, reverse proxy and backend microservices.
+
+- Frontend communicates with Traefik using HTTP REST requests.
+- Traefik communicates with backend microservices using HTTP.
+- Traefik uses ForwardAuth to validate protected requests through the Authentication Service.
+- Authentication Service communicates with User and Device Services through HTTP REST requests.
+- Each backend microservice communicates with its own PostgreSQL database using JDBC.
+- The databases do not communicate directly with each other.
+
+JSON is used as the main data exchange format for REST API requests and responses.
