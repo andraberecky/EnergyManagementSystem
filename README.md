@@ -1,93 +1,193 @@
 # DS2026_30442_Berecky_Andra_Stefana_Assignment_1
 
+# Energy Management System
 
+## 1. Project Description
 
-## Getting started
+The Energy Management System is a distributed web application designed to manage users and energy consumption devices.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+The application supports two roles:
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- **Administrator:** Can manage users, devices, and assign devices to users.
+- **Client:** Can view the devices assigned to their account.
 
-## Add your files
+The system follows a microservices architecture. Each backend microservice has its own PostgreSQL database, while Traefik acts as a reverse proxy, routing requests and handling authentication validation.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## 2. Technologies Used
 
+| Component | Technologies |
+|---|---|
+| Backend | Java, Spring Boot |
+| Security | Spring Security, JWT, BCrypt |
+| Frontend | React, TypeScript, Vite |
+| Database | PostgreSQL |
+| API Documentation | Swagger / OpenAPI |
+| Reverse Proxy | Traefik |
+| Web Server | Nginx |
+| Containerization | Docker, Docker Compose |
+
+## 3. System Architecture
+
+The application consists of the following components:
+
+### Authentication Service
+
+- Handles user registration and login.
+- Validates user credentials.
+- Encrypts passwords using BCrypt.
+- Generates and validates JWT tokens.
+
+### User Management Service
+
+- Manages user information.
+- Provides CRUD operations for users.
+- Stores user data in a dedicated PostgreSQL database.
+
+### Device Management Service
+
+- Provides CRUD operations for devices.
+- Supports assigning devices to users.
+- Stores device information and associations in a dedicated PostgreSQL database.
+
+### API Gateway / Reverse Proxy
+
+- Implemented using Traefik.
+- Routes requests to the appropriate microservice.
+- Forwards protected requests for JWT validation.
+- Handles authentication-related request filtering.
+
+### Frontend
+
+- Developed using React and TypeScript.
+- Provides separate interfaces for administrators and clients.
+- Supports authentication and role-based navigation.
+- Allows administrators to manage users and devices.
+- Allows clients to view their assigned devices.
+
+## 4. Project Structure
+
+```text
+project/
+├── auth-service/       # Authentication microservice
+├── user/               # User management microservice
+├── device/             # Device management microservice
+├── Frontend/           # React frontend
+├── traefik/            # Traefik configuration
+├── docker-compose.yml  # Docker services configuration
+├── .env                # Environment variables
+└── README.md
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/ds2026_30442_berecky_andra_stefana/ds2026_30442_berecky_andra_stefana_1.git
-git branch -M main
-git push -uf origin main
+
+## 5. Prerequisites
+
+To run the application, install:
+
+- Docker Desktop
+- Git
+
+## 6. Environment Configuration
+
+Create a `.env` file in the project root directory and configure the required environment variables:
+
+```env
+DB_NAMEU=your_user_database_name
+DB_NAMED=your_device_database_name
+DB_NAMEAUTH=your_auth_database_name
+DB_USER=your_database_username
+DB_PASSWORD=your_database_password
+JWT_SECRET=your_jwt_secret
 ```
 
-## Integrate with your tools
+Replace the placeholder values with your local configuration.
 
-* [Set up project integrations](https://gitlab.com/ds2026_30442_berecky_andra_stefana/ds2026_30442_berecky_andra_stefana_1/-/settings/integrations)
+## 7. Running the Application
 
-## Collaborate with your team
+Clone the repository:
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+git clone https://gitlab.com/ds2026_30442_berecky_andra_stefana/ds2026_30442_berecky_andra_stefana_1.git
 
-## Test and Deploy
+cd ds2026_30442_berecky_andra_stefana_1
+```
 
-Use the built-in continuous integration in GitLab.
+Make sure the `.env` file is configured, then build and start all services:
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+```bash
+docker compose up -d --build
+```
 
-***
+Check the status of the containers:
 
-# Editing this README
+```bash
+docker compose ps
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+To stop the application:
 
-## Suggestions for a good README
+```bash
+docker compose down
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## 8. Application Access
 
-## Name
-Choose a self-explaining name for your project.
+After starting the application, the following interfaces are available:
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+| Component | URL |
+|---|---|
+| Frontend | [http://localhost:5173](http://localhost:5173) |
+| Authentication Swagger | [http://localhost:8080/auth-docs/swagger-ui/index.html](http://localhost:8080/auth-docs/swagger-ui/index.html) |
+| User Management Swagger | [http://localhost:8080/user-docs/swagger-ui/index.html](http://localhost:8080/user-docs/swagger-ui/index.html) |
+| Device Management Swagger | [http://localhost:8080/device-docs/swagger-ui/index.html](http://localhost:8080/device-docs/swagger-ui/index.html) |
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## 9. Database Architecture
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+The application uses three separate PostgreSQL databases:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+- **Authentication Database:** Stores user credentials and authentication information.
+- **User Database:** Stores user profiles and personal information.
+- **Device Database:** Stores energy consumption devices and their user associations.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Each database runs in a separate Docker container.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## 10. Authentication and Authorization
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+The application uses JWT-based authentication.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+The authentication workflow is:
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+1. The user submits login credentials through the frontend.
+2. The Authentication Service validates the credentials.
+3. A JWT token is generated and returned to the frontend.
+4. The frontend includes the token in the Authorization header for protected requests.
+5. Traefik forwards protected requests to the Authentication Service for token validation.
+6. Access is controlled according to the authenticated user's role.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Administrators can access management functionality, while clients can access only their assigned devices.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## 11. API Documentation
 
-## License
-For open source projects, say how it is licensed.
+Each backend microservice provides interactive API documentation using Swagger / OpenAPI.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Swagger UI allows users to:
+
+- Explore available REST endpoints.
+- Inspect request parameters and response formats.
+- Authorize requests using a JWT token.
+- Execute API requests directly from the browser.
+
+## 12. Docker Deployment
+
+The application is containerized using Docker Compose.
+
+The deployment includes:
+
+- Authentication Service
+- User Management Service
+- Device Management Service
+- Authentication PostgreSQL Database
+- User PostgreSQL Database
+- Device PostgreSQL Database
+- Traefik Reverse Proxy
+- Frontend
+
+All services are connected through a Docker network and communicate using their internal service names.
