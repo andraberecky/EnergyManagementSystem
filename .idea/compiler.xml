@@ -7,8 +7,10 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="auth-service" />
+        <module name="monitoring" />
         <module name="user" />
         <module name="device" />
+        <module name="device-data-simulator" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
@@ -21,6 +23,8 @@
       <module name="api-gateway" options="-parameters" />
       <module name="auth-service" options="-parameters" />
       <module name="device" options="-parameters" />
+      <module name="device-data-simulator" options="-parameters" />
+      <module name="monitoring" options="-parameters" />
       <module name="user" options="-parameters" />
       <module name="user-service" options="-parameters" />
     </option>

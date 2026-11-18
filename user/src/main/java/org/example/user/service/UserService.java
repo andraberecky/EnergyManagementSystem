@@ -1,5 +1,6 @@
 package org.example.user.service;
 
+import org.example.user.messaging.UserSyncProducer;
 import org.example.user.model.UserModel;
 import org.example.user.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -13,15 +14,15 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final RestClient deviceClient;
+    private final UserSyncProducer userSyncProducer;
     private final RestClient authClient;
 
     public UserService(
             UserRepository userRepository,
-            RestClient deviceClient) {
+            UserSyncProducer userSyncProducer) {
 
         this.userRepository = userRepository;
-        this.deviceClient = deviceClient;
+        this.userSyncProducer = userSyncProducer;
 
         this.authClient = RestClient.builder()
                 .baseUrl("http://auth-service:8083")
@@ -48,20 +49,7 @@ public class UserService {
 
         UserModel saved = userRepository.save(user);
 
-        try {
-            deviceClient.post()
-                    .uri("/devices/internal/users/{username}",
-                            saved.getUsername())
-                    .retrieve()
-                    .toBodilessEntity();
-        } catch (Exception e) {
-            userRepository.deleteById(saved.getUsername());
-
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "Device service unavailable",
-                    e);
-        }
+        userSyncProducer.publishUserCreated(saved.getUsername());
 
         return saved;
     }
@@ -81,18 +69,6 @@ public class UserService {
         getUserByUsername(username);
 
         try {
-            deviceClient.delete()
-                    .uri("/devices/internal/users/{username}", username)
-                    .retrieve()
-                    .toBodilessEntity();
-        } catch (Exception e) {
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "Could not remove user references from device service",
-                    e);
-        }
-
-        try {
             authClient.delete()
                     .uri("/auth/internal/users/{username}", username)
                     .retrieve()
@@ -105,6 +81,8 @@ public class UserService {
         }
 
         userRepository.deleteById(username);
+
+        userSyncProducer.publishUserDeleted(username);
     }
 
     public UserModel createProfile(
@@ -143,6 +121,10 @@ public class UserService {
                 city
         );
 
-        return userRepository.save(user);
+        UserModel saved = userRepository.save(user);
+
+        userSyncProducer.publishUserCreated(saved.getUsername());
+
+        return saved;
     }
 }

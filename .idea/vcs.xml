@@ -3,6 +3,5 @@
   <component name="VcsDirectoryMappings">
     <mapping directory="" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/Frontend" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/Frontend/frontend-demo" vcs="Git" />
   </component>
 </project>

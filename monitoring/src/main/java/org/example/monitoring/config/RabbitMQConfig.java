@@ -1,0 +1,51 @@
+package org.example.monitoring.config;
+
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class RabbitMQConfig {
+
+    public static final String DEVICE_DATA_QUEUE =
+            "device-data-queue";
+
+    public static final String SYNCHRONIZATION_EXCHANGE =
+            "synchronization-exchange";
+
+    public static final String MONITORING_SYNC_QUEUE =
+            "monitoring-sync-queue";
+
+    @Bean
+    public Queue deviceDataQueue() {
+        return new Queue(DEVICE_DATA_QUEUE, true);
+    }
+
+    @Bean
+    public TopicExchange synchronizationExchange() {
+        return new TopicExchange(
+                SYNCHRONIZATION_EXCHANGE,
+                true,
+                false
+        );
+    }
+
+    @Bean
+    public Queue monitoringSyncQueue() {
+        return new Queue(MONITORING_SYNC_QUEUE, true);
+    }
+
+    @Bean
+    public Binding monitoringSyncBinding(
+            @Qualifier("monitoringSyncQueue") Queue monitoringSyncQueue,
+            TopicExchange synchronizationExchange) {
+        return BindingBuilder
+                .bind(monitoringSyncQueue)
+                .to(synchronizationExchange)
+                .with("device.*");
+    }
+}

@@ -16,23 +16,17 @@ public class AuthService {
     private final AuthRepository authRepository;
     private final PasswordEncoder passwordEncoder;
     private final RestClient userClient;
-    private final RestClient deviceClient;
 
     public AuthService(
             AuthRepository authRepository,
             PasswordEncoder passwordEncoder,
-            @Value("${USER_SERVICE_URL:http://user-service:8081}") String userServiceUrl,
-            @Value("${DEVICE_SERVICE_URL:http://device-service:8082}") String deviceServiceUrl) {
+            @Value("${USER_SERVICE_URL:http://user-service:8081}") String userServiceUrl) {
 
         this.authRepository = authRepository;
         this.passwordEncoder = passwordEncoder;
 
         this.userClient = RestClient.builder()
                 .baseUrl(userServiceUrl)
-                .build();
-
-        this.deviceClient = RestClient.builder()
-                .baseUrl(deviceServiceUrl)
                 .build();
     }
 
@@ -85,21 +79,14 @@ public class AuthService {
                     .retrieve()
                     .toBodilessEntity();
 
-            deviceClient.post()
-                    .uri("/devices/internal/users/{username}", username)
-                    .retrieve()
-                    .toBodilessEntity();
-
             return saved;
 
         } catch (Exception e) {
-            e.printStackTrace();
-
             authRepository.delete(saved);
 
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Could not complete registration. Please try again.",
+                    "Registration failed: " + e.getMessage(),
                     e
             );
         }

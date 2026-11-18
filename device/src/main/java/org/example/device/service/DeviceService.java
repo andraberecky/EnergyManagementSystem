@@ -1,6 +1,7 @@
 package org.example.device.service;
 
 import jakarta.transaction.Transactional;
+import org.example.device.messaging.DeviceSyncProducer;
 import org.example.device.model.DeviceModel;
 import org.example.device.model.UserRef;
 import org.example.device.repository.DeviceRepository;
@@ -16,12 +17,15 @@ public class DeviceService {
 
     private final DeviceRepository deviceRepository;
     private final UserRefRepository userRefRepository;
+    private final DeviceSyncProducer deviceSyncProducer;
 
     public DeviceService(
             DeviceRepository deviceRepository,
-            UserRefRepository userRefRepository) {
+            UserRefRepository userRefRepository,
+            DeviceSyncProducer deviceSyncProducer) {
         this.deviceRepository = deviceRepository;
         this.userRefRepository = userRefRepository;
+        this.deviceSyncProducer = deviceSyncProducer;
     }
 
     public List<DeviceModel> getAllDevices() {
@@ -37,28 +41,39 @@ public class DeviceService {
     public DeviceModel createDevice(DeviceModel device) {
         device.setId(null);
         device.setUsername(null);
-        return deviceRepository.save(device);
+
+        DeviceModel saved = deviceRepository.save(device);
+
+        deviceSyncProducer.publishDeviceCreated(saved);
+
+        return saved;
     }
 
     public DeviceModel updateDevice(
             Long id, DeviceModel updatedDevice) {
+
         DeviceModel device = getDeviceById(id);
 
         device.setName(updatedDevice.getName());
-        device.setMaximumConsumption(
-                updatedDevice.getMaximumConsumption());
+        device.setMaximumConsumption(updatedDevice.getMaximumConsumption());
         device.setLocation(updatedDevice.getLocation());
 
-        return deviceRepository.save(device);
+        DeviceModel saved = deviceRepository.save(device);
+
+        deviceSyncProducer.publishDeviceUpdated(saved);
+
+        return saved;
     }
 
     public void deleteDevice(Long id) {
         DeviceModel device = getDeviceById(id);
+
         deviceRepository.delete(device);
+
+        deviceSyncProducer.publishDeviceDeleted(id);
     }
 
-    public DeviceModel assignDevice(
-            Long deviceId, String username) {
+    public DeviceModel assignDevice(Long deviceId, String username) {
         if (!userRefRepository.existsById(username)) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND, "User not found");
@@ -67,14 +82,22 @@ public class DeviceService {
         DeviceModel device = getDeviceById(deviceId);
         device.setUsername(username);
 
-        return deviceRepository.save(device);
+        DeviceModel saved = deviceRepository.save(device);
+
+        deviceSyncProducer.publishDeviceUpdated(saved);
+
+        return saved;
     }
 
     public DeviceModel unassignDevice(Long deviceId) {
         DeviceModel device = getDeviceById(deviceId);
         device.setUsername(null);
 
-        return deviceRepository.save(device);
+        DeviceModel saved = deviceRepository.save(device);
+
+        deviceSyncProducer.publishDeviceUpdated(saved);
+
+        return saved;
     }
 
     public void addUserRef(String username) {
@@ -87,7 +110,10 @@ public class DeviceService {
     public void removeUserRef(String username) {
         deviceRepository.findByUsername(username).forEach(device -> {
             device.setUsername(null);
-            deviceRepository.save(device);
+
+            DeviceModel saved = deviceRepository.save(device);
+
+            deviceSyncProducer.publishDeviceUpdated(saved);
         });
 
         userRefRepository.deleteById(username);

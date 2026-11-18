@@ -148,27 +148,27 @@ public class DeviceController {
         return deviceService.unassignDevice(deviceId);
     }
 
-    @Operation(
-            summary = "Add user reference",
-            description = "Registers a user reference internally in the Device Service."
-    )
-    @ApiResponse(responseCode = "200", description = "User reference added successfully")
-    @PostMapping("/internal/users/{username}")
-    public void addUserRef(
-            @Parameter(description = "Username to register", example = "client1")
-            @PathVariable String username) {
-        deviceService.addUserRef(username);
-    }
-
-    @Operation(
-            summary = "Remove user reference",
-            description = "Removes a user reference internally from the Device Service."
-    )
-    @ApiResponse(responseCode = "200", description = "User reference removed successfully")
-    @DeleteMapping("/internal/users/{username}")
-    public void removeUserRef(
-            @Parameter(description = "Username to remove", example = "client1")
-            @PathVariable String username) {
-        deviceService.removeUserRef(username);
-    }
+//    @Operation(
+//            summary = "Add user reference",
+//            description = "Registers a user reference internally in the Device Service."
+//    )
+//    @ApiResponse(responseCode = "200", description = "User reference added successfully")
+//    @PostMapping("/internal/users/{username}")
+//    public void addUserRef(
+//            @Parameter(description = "Username to register", example = "client1")
+//            @PathVariable String username) {
+//        deviceService.addUserRef(username);
+//    }
+//
+//    @Operation(
+//            summary = "Remove user reference",
+//            description = "Removes a user reference internally from the Device Service."
+//    )
+//    @ApiResponse(responseCode = "200", description = "User reference removed successfully")
+//    @DeleteMapping("/internal/users/{username}")
+//    public void removeUserRef(
+//            @Parameter(description = "Username to remove", example = "client1")
+//            @PathVariable String username) {
+//        deviceService.removeUserRef(username);
+//    }
 }
