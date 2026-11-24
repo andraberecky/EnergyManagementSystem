@@ -27,6 +27,14 @@ http:
         - users-auth
       service: device-service
 
+    monitoring-router:
+      rule: "PathPrefix(`/monitoring`)"
+      entryPoints:
+        - web
+      middlewares:
+        - cors
+      service: monitoring-service
+
     device-swagger-router:
       rule: "PathPrefix(`/device-docs`)"
       entryPoints:
@@ -110,3 +118,8 @@ http:
       loadBalancer:
         servers:
           - url: "http://device-service:8082"
+
+    monitoring-service:
+      loadBalancer:
+        servers:
+          - url: "http://monitoring-service:8084"

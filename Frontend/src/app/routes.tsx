@@ -4,6 +4,7 @@ import ClientDevicesPage from '../features/devices/ClientDevicesPage.tsx'
 import UsersPage from '../features/users/UsersPage.tsx'
 import ProtectedRoute from './ProtectedRoute.tsx'
 import DevicePage from '../features/devices/DevicePage.tsx'
+import DailyConsumptionPage from '../features/monitoring/DailyConsumptionPage.tsx'
 
 export default function AppRoutes() {
     return (
@@ -23,6 +24,7 @@ export default function AppRoutes() {
 
             <Route element={<ProtectedRoute roles={['CLIENT']} />}>
                 <Route path="/client/devices" element={<ClientDevicesPage />} />
+                <Route path="/client/consumption" element={<DailyConsumptionPage />} />
             </Route>
 
             <Route path="/" element={<Navigate to="/login" replace />} />

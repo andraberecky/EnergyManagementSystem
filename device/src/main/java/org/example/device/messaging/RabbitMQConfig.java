@@ -32,13 +32,23 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public Binding deviceSyncBinding(
+    public Binding deviceUserCreatedBinding(
             Queue deviceSyncQueue,
             TopicExchange synchronizationExchange) {
         return BindingBuilder
                 .bind(deviceSyncQueue)
                 .to(synchronizationExchange)
-                .with("user.*");
+                .with("user.created");
+    }
+
+    @Bean
+    public Binding deviceUserDeletedBinding(
+            Queue deviceSyncQueue,
+            TopicExchange synchronizationExchange) {
+        return BindingBuilder
+                .bind(deviceSyncQueue)
+                .to(synchronizationExchange)
+                .with("user.deleted");
     }
 
     @Bean

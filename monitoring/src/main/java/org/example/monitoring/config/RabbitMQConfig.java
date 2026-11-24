@@ -4,9 +4,12 @@ import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.support.converter.SimpleMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Configuration
 public class RabbitMQConfig {
@@ -43,9 +46,21 @@ public class RabbitMQConfig {
     public Binding monitoringSyncBinding(
             @Qualifier("monitoringSyncQueue") Queue monitoringSyncQueue,
             TopicExchange synchronizationExchange) {
+
         return BindingBuilder
                 .bind(monitoringSyncQueue)
                 .to(synchronizationExchange)
                 .with("device.*");
     }
+
+    @Bean
+    public MessageConverter messageConverter() {
+        return new SimpleMessageConverter();
+    }
+
+    @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper();
+    }
+
 }

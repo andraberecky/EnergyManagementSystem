@@ -1,5 +1,8 @@
 package org.example.device.messaging;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class SynchronizationEvent {
 
     private String eventType;

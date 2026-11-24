@@ -5,11 +5,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.monitoring.config.RabbitMQConfig;
 import org.example.monitoring.entity.DeviceMeasurementEntity;
 import org.example.monitoring.entity.HourlyConsumptionEntity;
+import org.example.monitoring.entity.MonitoredDeviceEntity;
+import org.example.monitoring.messaging.SynchronizationEvent;
 import org.example.monitoring.repository.DeviceMeasurementRepository;
 import org.example.monitoring.repository.HourlyConsumptionRepository;
+import org.example.monitoring.repository.MonitoredDeviceRepository;
+import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 @Component
@@ -17,21 +23,30 @@ public class DeviceDataConsumer {
 
     private final DeviceMeasurementRepository repository;
     private final HourlyConsumptionRepository hourlyRepository;
+    private final MonitoredDeviceRepository monitoredDeviceRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DeviceDataConsumer(
             DeviceMeasurementRepository repository,
-            HourlyConsumptionRepository hourlyRepository) {
+            HourlyConsumptionRepository hourlyRepository,
+            MonitoredDeviceRepository monitoredDeviceRepository) {
         this.repository = repository;
         this.hourlyRepository = hourlyRepository;
+        this.monitoredDeviceRepository = monitoredDeviceRepository;
     }
 
+    @Transactional
     @RabbitListener(queues = RabbitMQConfig.DEVICE_DATA_QUEUE)
-    public void receiveMessage(String message) {
+    public void receiveMessage(Message message) {
         try {
-            System.out.println("Received message from RabbitMQ: " + message);
+            String jsonMessage = new String(
+                    message.getBody(),
+                    StandardCharsets.UTF_8
+            );
 
-            JsonNode json = objectMapper.readTree(message);
+            System.out.println("Received message from RabbitMQ: " + jsonMessage);
+
+            JsonNode json = objectMapper.readTree(jsonMessage);
 
             JsonNode timestampNode = json.get("timestamp");
             LocalDateTime timestamp;
@@ -52,6 +67,17 @@ public class DeviceDataConsumer {
 
             Long deviceId = json.get("device_id").asLong();
             double measurementValue = json.get("measurement_value").asDouble();
+
+            if (deviceId <= 0 || measurementValue < 0
+                    || !Double.isFinite(measurementValue)) {
+                throw new IllegalArgumentException("Invalid measurement received");
+            }
+
+            if (repository.existsByDeviceIdAndTimestamp(deviceId, timestamp)) {
+                System.out.println("Duplicate measurement ignored: Device "
+                        + deviceId + " at " + timestamp);
+                return;
+            }
 
             DeviceMeasurementEntity measurement = new DeviceMeasurementEntity(
                     deviceId,
@@ -87,7 +113,73 @@ public class DeviceDataConsumer {
                     + " - " + hourlyConsumption.getTotalConsumption() + " kWh");
 
         } catch (Exception e) {
-            System.err.println("Error processing measurement: " + e.getMessage());
+            throw new IllegalStateException(
+                    "Error processing measurement", e
+            );
+        }
+    }
+
+    @Transactional
+    @RabbitListener(queues = RabbitMQConfig.MONITORING_SYNC_QUEUE)
+    public void receiveDeviceSynchronizationEvent(Message message) {
+        try {
+            String jsonMessage = new String(
+                    message.getBody(),
+                    StandardCharsets.UTF_8
+            );
+
+            SynchronizationEvent event = objectMapper.readValue(
+                    jsonMessage,
+                    SynchronizationEvent.class
+            );
+
+            if (event.getEventType() == null || event.getDeviceId() == null) {
+                throw new IllegalArgumentException(
+                        "Invalid device synchronization event"
+                );
+            }
+
+            switch (event.getEventType()) {
+
+                case "DEVICE_CREATED":
+                case "DEVICE_UPDATED":
+
+                    MonitoredDeviceEntity device = new MonitoredDeviceEntity(
+                            event.getDeviceId(),
+                            event.getName(),
+                            event.getMaximumConsumption(),
+                            event.getLocation(),
+                            event.getUsername()
+                    );
+
+                    monitoredDeviceRepository.save(device);
+
+                    System.out.println(
+                            "Monitoring saved device: " + event.getDeviceId()
+                                    + ", name: " + event.getName()
+                    );
+                    break;
+
+                case "DEVICE_DELETED":
+
+                    monitoredDeviceRepository.deleteById(event.getDeviceId());
+
+                    System.out.println(
+                            "Monitoring deleted device: " + event.getDeviceId()
+                    );
+                    break;
+
+                default:
+                    System.out.println(
+                            "Unknown synchronization event: "
+                                    + event.getEventType()
+                    );
+            }
+
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Could not process device synchronization event", e
+            );
         }
     }
 }

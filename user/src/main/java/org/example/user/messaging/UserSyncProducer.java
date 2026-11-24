@@ -9,21 +9,31 @@ import org.springframework.stereotype.Component;
 public class UserSyncProducer {
 
     private final RabbitTemplate rabbitTemplate;
-    private final ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public UserSyncProducer(
-            RabbitTemplate rabbitTemplate,
-            ObjectMapper objectMapper) {
+    public UserSyncProducer(RabbitTemplate rabbitTemplate) {
         this.rabbitTemplate = rabbitTemplate;
-        this.objectMapper = objectMapper;
     }
 
     public void publishUserCreated(String username) {
-        publish(new UserSyncEvent("USER_CREATED", username), "user.created");
+        publish(
+                new UserSyncEvent("USER_CREATED", username),
+                "user.created"
+        );
     }
 
     public void publishUserDeleted(String username) {
-        publish(new UserSyncEvent("USER_DELETED", username), "user.deleted");
+        publish(
+                new UserSyncEvent("USER_DELETED", username),
+                "user.deleted"
+        );
+    }
+
+    public void publishUserUpdated(String username, String role) {
+        publish(
+                new UserSyncEvent("USER_UPDATED", username, role),
+                "user.updated"
+        );
     }
 
     private void publish(UserSyncEvent event, String routingKey) {

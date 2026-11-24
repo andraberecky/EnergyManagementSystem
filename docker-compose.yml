@@ -139,6 +139,7 @@ services:
     networks:
       - demo_net
 
+
   auth-service:
     build: ./auth-service
     container_name: auth-service
@@ -150,8 +151,14 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       JWT_SECRET: ${JWT_SECRET}
       USER_SERVICE_URL: http://user-service:8081
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
     depends_on:
       auth-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - demo_net

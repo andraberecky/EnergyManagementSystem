@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Random;
 
 @Component
@@ -18,24 +20,33 @@ public class DeviceDataProducer {
 
     private final Long[] deviceIds = {1L, 2L, 3L};
 
-    private final double[] baseLoads = {0.8, 1.2, 1.5};
+    private final Map<Long, Double> baseLoads = new LinkedHashMap<>();
 
     public DeviceDataProducer(RabbitTemplate rabbitTemplate) {
         this.rabbitTemplate = rabbitTemplate;
+
+        for (Long deviceId : deviceIds) {
+            baseLoads.put(deviceId, 0.8 + random.nextDouble() * 0.7);
+        }
     }
 
-    @Scheduled(fixedRate = 600000)
+    @Scheduled(fixedRate = 30000, initialDelay = 0)
     public void generateMeasurements() {
 
         LocalDateTime timestamp = LocalDateTime.now();
 
-        for (int i = 0; i < deviceIds.length; i++) {
+        for (Long deviceId : deviceIds) {
 
-            double consumption = generateConsumption(timestamp.toLocalTime(), baseLoads[i]);
+            double baseLoad = baseLoads.get(deviceId);
+
+            double consumption = generateConsumption(
+                    timestamp.toLocalTime(),
+                    baseLoad
+            );
 
             DeviceMeasurement measurement = new DeviceMeasurement(
                     timestamp,
-                    deviceIds[i],
+                    deviceId,
                     Math.round(consumption * 100.0) / 100.0
             );
 
@@ -44,8 +55,11 @@ public class DeviceDataProducer {
                     measurement
             );
 
-            System.out.println("Sent measurement: " + measurement.getDevice_id()
-                    + " - " + measurement.getMeasurement_value() + " kWh");
+            System.out.println(
+                    "Sent measurement: Device " + deviceId
+                            + " - " + measurement.getMeasurement_value()
+                            + " kWh"
+            );
         }
     }
 

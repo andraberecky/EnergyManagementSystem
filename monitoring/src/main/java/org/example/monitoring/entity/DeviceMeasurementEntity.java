@@ -4,7 +4,14 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "device_measurements")
+@Table(
+        name = "device_measurements",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        columnNames = {"device_id", "measurement_timestamp"}
+                )
+        }
+)
 public class DeviceMeasurementEntity {
 
     @Id
@@ -23,7 +30,10 @@ public class DeviceMeasurementEntity {
     public DeviceMeasurementEntity() {
     }
 
-    public DeviceMeasurementEntity(Long deviceId, LocalDateTime timestamp, double measurementValue) {
+    public DeviceMeasurementEntity(
+            Long deviceId,
+            LocalDateTime timestamp,
+            double measurementValue) {
         this.deviceId = deviceId;
         this.timestamp = timestamp;
         this.measurementValue = measurementValue;

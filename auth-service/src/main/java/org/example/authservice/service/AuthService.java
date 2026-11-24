@@ -1,13 +1,11 @@
 package org.example.authservice.service;
 
-import org.example.authservice.dto.CreateProfileRequest;
+import org.example.authservice.messaging.UserSyncProducer;
 import org.example.authservice.model.AuthModel;
 import org.example.authservice.repository.AuthRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -15,19 +13,16 @@ public class AuthService {
 
     private final AuthRepository authRepository;
     private final PasswordEncoder passwordEncoder;
-    private final RestClient userClient;
+    private final UserSyncProducer userSyncProducer;
 
     public AuthService(
             AuthRepository authRepository,
             PasswordEncoder passwordEncoder,
-            @Value("${USER_SERVICE_URL:http://user-service:8081}") String userServiceUrl) {
+            UserSyncProducer userSyncProducer) {
 
         this.authRepository = authRepository;
         this.passwordEncoder = passwordEncoder;
-
-        this.userClient = RestClient.builder()
-                .baseUrl(userServiceUrl)
-                .build();
+        this.userSyncProducer = userSyncProducer;
     }
 
     public AuthModel register(
@@ -42,18 +37,23 @@ public class AuthService {
                 || password == null || password.isBlank()
                 || name == null || name.isBlank()
                 || email == null || email.isBlank()
-                || city == null || city.isBlank()
-                || role == null || role.isBlank()) {
-            throw new IllegalArgumentException(
+                || city == null || city.isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
                     "All registration fields are required");
         }
 
-        if (!role.equals("ADMIN") && !role.equals("CLIENT")) {
-            throw new IllegalArgumentException("Invalid user role");
+        if (!"ADMIN".equals(role) && !"CLIENT".equals(role)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid role");
         }
 
         if (authRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Username already exists");
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Username already exists");
         }
 
         AuthModel auth = new AuthModel(
@@ -65,19 +65,13 @@ public class AuthService {
         AuthModel saved = authRepository.save(auth);
 
         try {
-            CreateProfileRequest profile = new CreateProfileRequest(
+            userSyncProducer.publishUserCreated(
                     username,
                     name,
                     email,
                     city,
                     role
             );
-
-            userClient.post()
-                    .uri("/users/internal/register")
-                    .body(profile)
-                    .retrieve()
-                    .toBodilessEntity();
 
             return saved;
 
@@ -86,13 +80,14 @@ public class AuthService {
 
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Registration failed: " + e.getMessage(),
+                    "Could not publish user registration event",
                     e
             );
         }
     }
 
     public AuthModel authenticate(String username, String password) {
+
         AuthModel auth = authRepository
                 .findByUsername(username)
                 .orElseThrow(() ->
@@ -108,6 +103,7 @@ public class AuthService {
     }
 
     public void deleteByUsername(String username) {
+
         AuthModel auth = authRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -117,7 +113,10 @@ public class AuthService {
     }
 
     public void updateRole(String username, String role) {
-        if (role == null || (!role.equals("ADMIN") && !role.equals("CLIENT"))) {
+
+        if (role == null
+                || (!role.equals("ADMIN") && !role.equals("CLIENT"))) {
+
             throw new IllegalArgumentException("Invalid user role");
         }
 
