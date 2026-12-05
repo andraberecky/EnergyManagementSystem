@@ -60,6 +60,13 @@ http:
         - strip-auth-docs
       service: auth-service
 
+    customer-support-router:
+      rule: "PathPrefix(`/ws`)"
+      entryPoints:
+        - web
+      priority: 20
+      service: customer-support-service
+
   middlewares:
     cors:
       headers:
@@ -123,3 +130,8 @@ http:
       loadBalancer:
         servers:
           - url: "http://monitoring-service:8084"
+
+    customer-support-service:
+      loadBalancer:
+        servers:
+          - url: "http://customer-support:8086"

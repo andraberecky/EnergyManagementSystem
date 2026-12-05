@@ -238,6 +238,27 @@ services:
     networks:
       - demo_net
 
+  customer-support:
+    build: ./customer-support
+    container_name: customer-support
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8086
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
+      AUTH_SERVICE_URL: http://auth-service:8083
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - demo_net
+
+
 volumes:
   user-db-data:
   device-db-data:

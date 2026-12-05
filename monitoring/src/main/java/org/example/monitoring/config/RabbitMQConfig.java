@@ -23,6 +23,9 @@ public class RabbitMQConfig {
     public static final String MONITORING_SYNC_QUEUE =
             "monitoring-sync-queue";
 
+    public static final String NOTIFICATION_QUEUE =
+            "notification-queue";
+
     @Bean
     public Queue deviceDataQueue() {
         return new Queue(DEVICE_DATA_QUEUE, true);
@@ -61,6 +64,11 @@ public class RabbitMQConfig {
     @Bean
     public ObjectMapper objectMapper() {
         return new ObjectMapper();
+    }
+
+    @Bean
+    public Queue notificationQueue() {
+        return new Queue(NOTIFICATION_QUEUE, true);
     }
 
 }

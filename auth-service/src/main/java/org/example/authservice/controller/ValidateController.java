@@ -72,4 +72,30 @@ public class ValidateController {
                 .header("X-User-Role", isAdmin ? "ADMIN" : "CLIENT")
                 .build();
     }
+
+    @GetMapping("/ws/validate")
+    public ResponseEntity<?> validateWebSocket(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        String username = authentication.getName();
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        boolean isClient = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_CLIENT"));
+
+        if (!isAdmin && !isClient) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        return ResponseEntity.ok(
+                java.util.Map.of(
+                        "username", username,
+                        "role", isAdmin ? "ADMIN" : "CLIENT"
+                )
+        );
+    }
 }

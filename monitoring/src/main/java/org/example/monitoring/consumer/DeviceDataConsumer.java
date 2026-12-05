@@ -14,6 +14,8 @@ import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.example.monitoring.messaging.OverconsumptionNotification;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -25,14 +27,17 @@ public class DeviceDataConsumer {
     private final HourlyConsumptionRepository hourlyRepository;
     private final MonitoredDeviceRepository monitoredDeviceRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final RabbitTemplate rabbitTemplate;
 
     public DeviceDataConsumer(
             DeviceMeasurementRepository repository,
             HourlyConsumptionRepository hourlyRepository,
-            MonitoredDeviceRepository monitoredDeviceRepository) {
+            MonitoredDeviceRepository monitoredDeviceRepository,
+            RabbitTemplate rabbitTemplate) {
         this.repository = repository;
         this.hourlyRepository = hourlyRepository;
         this.monitoredDeviceRepository = monitoredDeviceRepository;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     @Transactional
@@ -86,6 +91,54 @@ public class DeviceDataConsumer {
             );
 
             repository.save(measurement);
+
+            MonitoredDeviceEntity device = monitoredDeviceRepository
+                    .findById(deviceId)
+                    .orElse(null);
+
+            if (device != null) {
+                System.out.println("Device found: " + device.getName());
+                System.out.println("Assigned user: " + device.getUsername());
+                System.out.println("Measurement value: " + measurementValue);
+                System.out.println("Maximum consumption: " + device.getMaximumConsumption());
+
+                if (measurementValue > device.getMaximumConsumption()) {
+
+                    OverconsumptionNotification notification =
+                            new OverconsumptionNotification(
+                                    deviceId,
+                                    device.getUsername(),
+                                    device.getName(),
+                                    measurementValue,
+                                    device.getMaximumConsumption(),
+                                    "Device exceeded maximum consumption!"
+                            );
+
+                    try {
+                        String notificationJson =
+                                objectMapper.writeValueAsString(notification);
+
+                        System.out.println("Sending notification to queue: "
+                                + RabbitMQConfig.NOTIFICATION_QUEUE);
+
+                        rabbitTemplate.convertAndSend(
+                                RabbitMQConfig.NOTIFICATION_QUEUE,
+                                notificationJson
+                        );
+
+                        System.out.println(
+                                "Overconsumption notification sent for device: " + deviceId
+                        );
+
+                    } catch (Exception e) {
+                        throw new IllegalStateException(
+                                "Could not send overconsumption notification", e
+                        );
+                    }
+                }
+            } else {
+                System.out.println("Device not found in monitored_devices: " + deviceId);
+            }
 
             LocalDateTime hourStart = timestamp
                     .withMinute(0)
