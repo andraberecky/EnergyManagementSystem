@@ -154,12 +154,12 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: admin
       SPRING_RABBITMQ_PASSWORD: admin
+      DEVICE_SLOT: "{{.Task.Slot}}"
+      DEVICE_COUNT: 3
     networks:
-      demo_net:
-        aliases:
-          - device-data-simulator
+      - demo_net
     deploy:
-      replicas: 1
+      replicas: 6
       restart_policy:
         condition: on-failure
 
@@ -293,7 +293,7 @@ services:
       RABBITMQ_USERNAME: admin
       RABBITMQ_PASSWORD: admin
       RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
-      LOAD_BALANCER_STRATEGY: RENDEZVOUS_HASHING
+      LOAD_BALANCER_STRATEGY: LEAST_BACKLOG
     networks:
       demo_net:
         aliases:
