@@ -105,7 +105,6 @@ services:
 
   monitoring-service:
     build: ./monitoring
-    container_name: monitoring-service
     restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://monitoring-db:5432/monitoring_db
@@ -258,13 +257,48 @@ services:
     networks:
       - demo_net
 
+  load-balancer-service:
+    build: ./load-balancer-service
+    container_name: load-balancer-service
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
+    environment:
+      SERVER_PORT: 8087
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: admin
+      RABBITMQ_PASSWORD: admin
+      RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
+      LOAD_BALANCER_STRATEGY: LEAST_BACKLOG
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      monitoring-service:
+        condition: service_started
+    networks:
+      - demo_net
 
 volumes:
   user-db-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_user-db-data
+
   device-db-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_device-db-data
+
   auth-db-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_auth-db-data
+
   monitoring-db-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_monitoring-db-data
+
   rabbitmq-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_rabbitmq-data
 
 networks:
   demo_net:

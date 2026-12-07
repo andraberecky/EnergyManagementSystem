@@ -1,0 +1,334 @@
+version: "3.8"
+
+services:
+  user-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAMEU}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${DB_USER}", "-d", "${DB_NAMEU}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    networks:
+      demo_net:
+        aliases:
+          - user-db
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  device-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAMED}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5434:5432"
+    volumes:
+      - device-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${DB_USER}", "-d", "${DB_NAMED}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    networks:
+      demo_net:
+        aliases:
+          - device-db
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  auth-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAMEAUTH}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5435:5432"
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${DB_USER}", "-d", "${DB_NAMEAUTH}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    networks:
+      demo_net:
+        aliases:
+          - auth-db
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  monitoring-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: monitoring_db
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5436:5432"
+    volumes:
+      - monitoring-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${DB_USER}", "-d", "monitoring_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    networks:
+      demo_net:
+        aliases:
+          - monitoring-db
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      demo_net:
+        aliases:
+          - rabbitmq
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  monitoring-service:
+    image: ems-monitoring-service:latest
+    hostname: "{{.Task.ID}}"
+    environment:
+      REPLICA_ID: "{{.Task.ID}}"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://monitoring-db:5432/monitoring_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
+    networks:
+      demo_net:
+        aliases:
+          - monitoring-service
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: on-failure
+
+  device-data-simulator:
+    image: ems-device-data-simulator:latest
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
+    networks:
+      demo_net:
+        aliases:
+          - device-data-simulator
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  auth-service:
+    image: ems-auth-service:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/${DB_NAMEAUTH}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      JWT_SECRET: ${JWT_SECRET}
+      USER_SERVICE_URL: http://user-service:8081
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
+    networks:
+      demo_net:
+        aliases:
+          - auth-service
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  user-service:
+    image: ems-user-service:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/${DB_NAMEU}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      DEVICE_SERVICE_URL: http://device-service:8082
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
+    networks:
+      demo_net:
+        aliases:
+          - user-service
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  device-service:
+    image: ems-device-service:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://device-db:5432/${DB_NAMED}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
+    networks:
+      demo_net:
+        aliases:
+          - device-service
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  traefik:
+    image: traefik:v3.3
+    command:
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.file.filename=/etc/traefik/dynamic.yml"
+      - "--providers.file.watch=true"
+      - "--entrypoints.web.address=:80"
+      - "--accesslog=true"
+    ports:
+      - "8080:80"
+      - "8085:8080"
+    configs:
+      - source: traefik_dynamic
+        target: /etc/traefik/dynamic.yml
+    networks:
+      demo_net:
+        aliases:
+          - traefik
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  frontend:
+    image: ems-frontend:latest
+    ports:
+      - "5173:80"
+    networks:
+      demo_net:
+        aliases:
+          - frontend
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  customer-support:
+    image: ems-customer-support:latest
+    environment:
+      SERVER_PORT: 8086
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: admin
+      SPRING_RABBITMQ_PASSWORD: admin
+      AUTH_SERVICE_URL: http://auth-service:8083
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+    networks:
+      demo_net:
+        aliases:
+          - customer-support
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  load-balancer-service:
+    image: ems-load-balancer-service:latest
+    ports:
+      - "8087:8087"
+    environment:
+      SERVER_PORT: 8087
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: admin
+      RABBITMQ_PASSWORD: admin
+      RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
+      LOAD_BALANCER_STRATEGY: RENDEZVOUS_HASHING
+    networks:
+      demo_net:
+        aliases:
+          - load-balancer-service
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  user-db-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_user-db-data
+
+  device-db-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_device-db-data
+
+  auth-db-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_auth-db-data
+
+  monitoring-db-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_monitoring-db-data
+
+  rabbitmq-data:
+    external: true
+    name: ds2026_30442_berecky_andra_stefana_1_rabbitmq-data
+
+networks:
+  demo_net:
+    driver: overlay
+    attachable: true
+
+configs:
+  traefik_dynamic:
+    file: ./traefik/dynamic.yml

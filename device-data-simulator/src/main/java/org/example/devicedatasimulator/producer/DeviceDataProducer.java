@@ -30,7 +30,7 @@ public class DeviceDataProducer {
         }
     }
 
-    @Scheduled(fixedRate = 30000, initialDelay = 0)
+    @Scheduled(fixedRate = 10000, initialDelay = 0)
     public void generateMeasurements() {
 
         LocalDateTime timestamp = LocalDateTime.now();

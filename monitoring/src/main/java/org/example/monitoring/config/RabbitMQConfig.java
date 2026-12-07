@@ -7,6 +7,7 @@ import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.support.converter.SimpleMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,6 +70,13 @@ public class RabbitMQConfig {
     @Bean
     public Queue notificationQueue() {
         return new Queue(NOTIFICATION_QUEUE, true);
+    }
+
+    @Bean
+    public Queue monitoringIngestQueue(
+            @Value("${replica.id}") String replicaId) {
+
+        return new Queue("ingest.queue." + replicaId, true);
     }
 
 }

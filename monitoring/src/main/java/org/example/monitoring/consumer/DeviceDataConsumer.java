@@ -41,7 +41,7 @@ public class DeviceDataConsumer {
     }
 
     @Transactional
-    @RabbitListener(queues = RabbitMQConfig.DEVICE_DATA_QUEUE)
+    @RabbitListener(queues = "#{monitoringIngestQueue.name}")
     public void receiveMessage(Message message) {
         try {
             String jsonMessage = new String(
@@ -50,7 +50,13 @@ public class DeviceDataConsumer {
             );
 
             System.out.println("Received message from RabbitMQ: " + jsonMessage);
-
+            //TEST
+            try {
+                Thread.sleep(5000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Message processing interrupted", e);
+            }
             JsonNode json = objectMapper.readTree(jsonMessage);
 
             JsonNode timestampNode = json.get("timestamp");
