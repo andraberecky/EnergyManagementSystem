@@ -31,9 +31,8 @@ public class NotificationConsumer {
                     "/queue/notifications",
                     notification
             );
-
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            e.printStackTrace();
         }
     }
 }
