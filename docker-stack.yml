@@ -138,6 +138,7 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: admin
       SPRING_RABBITMQ_PASSWORD: admin
+      ##PROCESSING_DELAY_MS: "5000"
     networks:
       demo_net:
         aliases:
@@ -293,7 +294,7 @@ services:
       RABBITMQ_USERNAME: admin
       RABBITMQ_PASSWORD: admin
       RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
-      LOAD_BALANCER_STRATEGY: LEAST_BACKLOG
+      LOAD_BALANCER_STRATEGY: RENDEZVOUS_HASHING
     networks:
       demo_net:
         aliases:

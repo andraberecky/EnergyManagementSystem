@@ -12,6 +12,7 @@ import org.example.monitoring.repository.HourlyConsumptionRepository;
 import org.example.monitoring.repository.MonitoredDeviceRepository;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.example.monitoring.messaging.OverconsumptionNotification;
@@ -28,6 +29,8 @@ public class DeviceDataConsumer {
     private final MonitoredDeviceRepository monitoredDeviceRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final RabbitTemplate rabbitTemplate;
+    @Value("${processing.delay-ms:0}")
+    private long processingDelayMs;
 
     public DeviceDataConsumer(
             DeviceMeasurementRepository repository,
@@ -50,13 +53,16 @@ public class DeviceDataConsumer {
             );
 
             System.out.println("Received message from RabbitMQ: " + jsonMessage);
-            //TEST
-            try {
-                Thread.sleep(5000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Message processing interrupted", e);
+
+            if (processingDelayMs > 0) {
+                try {
+                    Thread.sleep(processingDelayMs);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Message processing interrupted", e);
+                }
             }
+
             JsonNode json = objectMapper.readTree(jsonMessage);
 
             JsonNode timestampNode = json.get("timestamp");
