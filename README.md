@@ -23,32 +23,9 @@ The platform enables users to manage energy-monitoring devices, track consumptio
 
 The system consists of multiple independent microservices communicating through synchronous REST APIs and asynchronous RabbitMQ messaging.
 
-```mermaid
-flowchart TB
-    Client[Frontend - React]
-    Gateway[Traefik API Gateway]
-
-    Client --> Gateway
-
-    Gateway --> Auth[Authentication Service]
-    Gateway --> User[User Service]
-    Gateway --> Device[Device Service]
-    Gateway --> Monitoring[Monitoring Service]
-    Gateway --> Support[Customer Support Service]
-
-    Simulator[Device Data Simulator] --> LB[Load Balancer Service]
-    LB --> Queue[RabbitMQ]
-    Queue --> Monitoring
-
-    Auth <--> User
-    Device <--> User
-    Monitoring <--> Support
-
-    Auth --> DB1[(Auth Database)]
-    User --> DB2[(User Database)]
-    Device --> DB3[(Device Database)]
-    Monitoring --> DB4[(Monitoring Database)]
-```
+<p align="center">
+  <img src="./UMLDiagram.png" alt="Energy Management System Architecture" width="100%">
+</p>
 
 ## Microservices
 
